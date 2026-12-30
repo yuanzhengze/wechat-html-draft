@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>草稿台 · 把排版 HTML 送进公众号草稿箱</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <aside class="rail">
+    <div class="brand">
+      <p class="brand-kicker">微信公众号</p>
+      <h1>草稿台</h1>
+      <p class="brand-lead">本地 HTML 按原位置带图，直接写进草稿箱。发布仍在后台手动完成。</p>
+    </div>
+
+    <section class="rail-block">
+      <div class="rail-head">
+        <h2>稿件</h2>
+        <button type="button" class="text-btn" id="btn-pick-html">选文件</button>
+      </div>
+      <ul class="article-list" id="article-list"></ul>
+    </section>
+
+    <section class="rail-block status-block">
+      <h2>接入状态</h2>
+      <dl class="status-list">
+        <div><dt>凭证</dt><dd id="status-cred">未检查</dd></div>
+        <div>
+          <dt>公网 IP</dt>
+          <dd>
+            <span id="status-ip">探测中</span>
+            <button type="button" class="text-btn copy-ip" id="btn-copy-ip" hidden>复制</button>
+          </dd>
+        </div>
+        <div><dt>草稿箱</dt><dd id="status-draft">—</dd></div>
+      </dl>
+      <button type="button" class="ghost-btn" id="btn-doctor">检查接口</button>
+    </section>
+
+    <nav class="rail-links" aria-label="官方入口">
+      <a id="link-platform" href="https://developers.weixin.qq.com/platform/" target="_blank" rel="noopener noreferrer">微信开发者平台</a>
+      <a id="link-mp" href="https://mp.weixin.qq.com/" target="_blank" rel="noopener noreferrer">公众号后台</a>
+      <a id="link-secret-doc" href="https://developers.weixin.qq.com/doc/oplatform/developers/product/subscription_service/appid.html" target="_blank" rel="noopener noreferrer">AppSecret 说明</a>
+      <a id="link-whitelist-doc" href="https://developers.weixin.qq.com/doc/oplatform/developers/basic_func/ip_whitelist.html" target="_blank" rel="noopener noreferrer">IP 白名单说明</a>
+    </nav>
+  </aside>
+
+  <main class="desk">
+    <section class="sheet setup-sheet" id="setup-sheet">
+      <div class="sheet-head">
+        <div>
+          <h3>接入公众号</h3>
+          <p id="setup-lead">先拿到开发密钥，再把本机公网 IP 加进白名单。凭证只写在这台电脑上。</p>
+        </div>
+        <button type="button" class="text-btn ink" id="btn-toggle-setup">收起</button>
+      </div>
+
+      <ol class="setup-steps" id="setup-steps">
+        <li>
+          <strong>打开开发者平台，复制 AppID，启用或重置 AppSecret。</strong>
+          <p>
+            路径：我的业务 → 公众号 → 基础信息 → 开发密钥。
+            <a href="https://developers.weixin.qq.com/platform/" target="_blank" rel="noopener noreferrer">打开微信开发者平台</a>
+            <a href="https://developers.weixin.qq.com/doc/oplatform/developers/product/subscription_service/appid.html" target="_blank" rel="noopener noreferrer">查看启用说明</a>
+          </p>
+        </li>
+        <li>
+          <strong>把本机公网 IP 加进 API IP 白名单。</strong>
+          <p>
+            同一页就能改白名单。家庭宽带 IP 变了，把新地址加回去即可。
+            <a href="https://developers.weixin.qq.com/platform/" target="_blank" rel="noopener noreferrer">去配置白名单</a>
+            <a href="https://developers.weixin.qq.com/doc/oplatform/developers/basic_func/ip_whitelist.html" target="_blank" rel="noopener noreferrer">查看白名单说明</a>
+          </p>
+          <div class="ip-row">
+            <code id="setup-ip">正在探测公网 IP</code>
+            <button type="button" class="ghost-btn" id="btn-copy-setup-ip">复制 IP</button>
+          </div>
+        </li>
+        <li>
+          <strong>个人号先完成实名，企业号先完成微信认证。</strong>
+          <p>
+            未完成时，开发者平台会拒绝启用 AppSecret。
+            <a href="https://mp.weixin.qq.com/" target="_blank" rel="noopener noreferrer">打开公众号后台</a>
+          </p>
+        </li>
+      </ol>
+
+      <div class="field-row cred-row">
+        <label class="field">
+          <span>AppID</span>
+          <input id="app-id" type="text" autocomplete="off" spellcheck="false" placeholder="wx 开头的开发者 ID" />
+        </label>
+        <label class="field grow">
+          <span>AppSecret <button type="button" class="text-btn ink" id="btn-toggle-secret">显示</button></span>
+          <input id="app-secret" type="password" autocomplete="off" placeholder="只显示一次，请当场保存" />
+        </label>
+      </div>
+      <div class="setup-actions">
+        <button type="button" class="ghost-btn" id="btn-save-cred">保存凭证</button>
+        <button type="button" class="push-btn" id="btn-save-check">保存并检查接口</button>
+      </div>
+      <p class="setup-note">AppSecret 不会出现在过程记录里。平台不保存旧密钥，忘了就重置后再贴一次。</p>
+      <div class="help-banner" id="help-banner" hidden></div>
+    </section>
+
+    <header class="desk-head">
+      <div>
+        <p class="desk-path" id="current-path">还没有选稿</p>
+        <h2 id="current-name">从左侧选一篇排版 HTML</h2>
+      </div>
+      <div class="desk-actions">
+        <button type="button" class="ghost-btn" id="btn-open-html" disabled>打开排版页</button>
+        <button type="button" class="ghost-btn" id="btn-dry" disabled>只检查不上传</button>
+        <button type="button" class="push-btn" id="btn-push" disabled>写入草稿箱</button>
+      </div>
+    </header>
+
+    <section class="result-banner" id="result-banner" hidden></section>
+
+    <section class="sheet">
+      <label class="field">
+        <span>标题 <em id="title-count">0 / 32</em></span>
+        <input id="title" type="text" maxlength="64" placeholder="默认读取预览页标题" />
+      </label>
+      <label class="field">
+        <span>摘要 <em id="digest-count">0 / 120</em></span>
+        <textarea id="digest" rows="3" maxlength="120" placeholder="不填则截取正文前 120 字"></textarea>
+      </label>
+      <div class="field-row">
+        <label class="field">
+          <span>作者 <em id="author-count">0 / 16</em></span>
+          <input id="author" type="text" maxlength="16" placeholder="可选" />
+        </label>
+        <label class="field grow">
+          <span>封面</span>
+          <div class="path-pick">
+            <input id="cover" type="text" placeholder="2.35:1 首图路径" />
+            <button type="button" class="ghost-btn" id="btn-pick-cover">选择</button>
+          </div>
+        </label>
+      </div>
+      <div class="cover-preview" id="cover-preview" hidden>
+        <img id="cover-image" alt="封面预览" />
+        <p id="cover-caption"></p>
+      </div>
+      <label class="check">
+        <input id="open-comment" type="checkbox" />
+        <span>打开评论</span>
+      </label>
+    </section>
+
+    <section class="sheet">
+      <div class="sheet-head">
+        <h3>正文配图</h3>
+        <p id="image-summary">选稿后会按 HTML 出现顺序列出。</p>
+      </div>
+      <ol class="image-list" id="image-list"></ol>
+      <ul class="warn-list" id="warn-list"></ul>
+    </section>
+
+    <section class="log-sheet">
+      <div class="sheet-head">
+        <h3>过程</h3>
+        <p id="job-state">等待操作</p>
+      </div>
+      <pre id="log"></pre>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
